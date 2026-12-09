@@ -15,6 +15,51 @@ import javax.crypto.spec.PBEKeySpec
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
+/** Per-app settings. null = use the global value. */
+data class AppOverride(
+    val waitSeconds: Int? = null,
+    val minutes: Int? = null,
+    val escalate: Boolean? = null,
+    val relockOnLeave: Boolean? = null,
+    val customPhrase: String? = null,
+    val askPin: Boolean? = null,
+) {
+    val isEmpty get() = this == AppOverride()
+    val count get() = listOf(waitSeconds, minutes, escalate, relockOnLeave, customPhrase, askPin).count { it != null }
+
+    fun toJson() = JSONObject().apply {
+        waitSeconds?.let { put("waitSeconds", it) }; minutes?.let { put("minutes", it) }
+        escalate?.let { put("escalate", it) }; relockOnLeave?.let { put("relockOnLeave", it) }
+        customPhrase?.let { put("customPhrase", it) }; askPin?.let { put("askPin", it) }
+    }
+
+    companion object {
+        fun from(o: JSONObject) = AppOverride(
+            waitSeconds = if (o.has("waitSeconds")) o.getInt("waitSeconds") else null,
+            minutes = if (o.has("minutes")) o.getInt("minutes") else null,
+            escalate = if (o.has("escalate")) o.getBoolean("escalate") else null,
+            relockOnLeave = if (o.has("relockOnLeave")) o.getBoolean("relockOnLeave") else null,
+            customPhrase = if (o.has("customPhrase")) o.getString("customPhrase") else null,
+            askPin = if (o.has("askPin")) o.getBoolean("askPin") else null,
+        )
+    }
+}
+
+/** The settings that really apply to one app: its own value where set, the global one otherwise. */
+data class Effective(
+    val waitSeconds: Int,
+    val minutes: Int,
+    val escalate: Boolean,
+    val relockOnLeave: Boolean,
+    val customPhrase: String,
+    val askPin: Boolean,
+) {
+    /** True if [next] makes the gate easier to pass than this (locked in strict mode). */
+    fun loosenedBy(next: Effective) = next.waitSeconds < waitSeconds || next.minutes > minutes ||
+        (escalate && !next.escalate) || (relockOnLeave && !next.relockOnLeave) || (askPin && !next.askPin) ||
+        next.customPhrase != customPhrase
+}
+
 data class Config(
     val onboarded: Boolean = false,
     val guarded: Set<String> = emptySet(),
@@ -32,7 +77,25 @@ data class Config(
     val strict: Boolean = false,
     val inspector: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    val overrides: Map<String, AppOverride> = emptyMap(),
 ) {
+    fun effective(pkg: String): Effective {
+        val o = overrides[pkg] ?: AppOverride()
+        return Effective(
+            waitSeconds = o.waitSeconds ?: waitSeconds,
+            minutes = o.minutes ?: minutes,
+            escalate = o.escalate ?: escalate,
+            relockOnLeave = o.relockOnLeave ?: relockOnLeave,
+            customPhrase = o.customPhrase ?: customPhrase,
+            askPin = pinHash.isNotEmpty() && (o.askPin ?: true),
+        )
+    }
+
+    fun withOverride(pkg: String, f: (AppOverride) -> AppOverride): Config {
+        val n = f(overrides[pkg] ?: AppOverride())
+        return copy(overrides = if (n.isEmpty) overrides - pkg else overrides + (pkg to n))
+    }
+
     val enabledRules get() = rules.filterValues { it }.keys
     val motivations get() = (if (builtInMotivations) dev.bulu.detour.core.Phrase.motivations else emptyList()) + ownMotivations
 
@@ -47,6 +110,7 @@ data class Config(
         put("ownMotivations", JSONArray(ownMotivations)); put("builtInMotivations", builtInMotivations)
         put("igAllowFromChat", igAllowFromChat); put("strict", strict); put("inspector", inspector)
         put("theme", theme.name)
+        put("overrides", JSONObject().apply { overrides.forEach { (k, v) -> put(k, v.toJson()) } })
     }.toString()
 
     companion object {
@@ -77,11 +141,16 @@ data class Config(
                     strict = o.optBoolean("strict"),
                     inspector = o.optBoolean("inspector"),
                     theme = runCatching { ThemeMode.valueOf(o.optString("theme")) }.getOrDefault(ThemeMode.SYSTEM),
+                    overrides = o.optJSONObject("overrides")?.let { r ->
+                        r.keys().asSequence().associateWith { AppOverride.from(r.getJSONObject(it)) }.filterValues { !it.isEmpty }
+                    } ?: emptyMap(),
                 )
             }.getOrDefault(d)
         }
     }
 }
+
+data class AppDay(val opens: Int = 0, val turnedBack: Int = 0)
 
 /** Counters for one day. */
 data class Day(
@@ -90,16 +159,25 @@ data class Day(
     val blocked: Int = 0,
     val hidden: Int = 0,
     val reasons: Map<String, Int> = emptyMap(),
+    /** Per app: opens and turned back. */
+    val apps: Map<String, AppDay> = emptyMap(),
 ) {
+    fun app(pkg: String) = apps[pkg] ?: AppDay()
+    fun withApp(pkg: String, f: (AppDay) -> AppDay) = copy(apps = apps + (pkg to f(app(pkg))))
+
     fun toJson() = JSONObject().apply {
         put("o", opens); put("t", turnedBack); put("b", blocked); put("h", hidden)
         put("r", JSONObject(reasons as Map<*, *>))
+        put("a", JSONObject().apply { apps.forEach { (k, v) -> put(k, JSONArray(listOf(v.opens, v.turnedBack))) } })
     }
 
     companion object {
         fun from(o: JSONObject) = Day(
             o.optInt("o"), o.optInt("t"), o.optInt("b"), o.optInt("h"),
             o.optJSONObject("r")?.let { r -> r.keys().asSequence().associateWith { r.getInt(it) } } ?: emptyMap(),
+            o.optJSONObject("a")?.let { r ->
+                r.keys().asSequence().associateWith { k -> r.getJSONArray(k).let { AppDay(it.optInt(0), it.optInt(1)) } }
+            } ?: emptyMap(),
         )
     }
 }
@@ -130,7 +208,7 @@ object Store {
     fun update(f: (Config) -> Config) {
         val n = f(_config.value)
         _config.value = n
-        prefs.edit().putString("config", n.toJson()).apply()
+        prefs.edit().putString("config", n.toJson()).commit()
     }
 
     fun today(): String = LocalDate.now().toString()
@@ -144,14 +222,14 @@ object Store {
         val cut = LocalDate.now().minusDays(90).toString()
         m.keys.filter { it < cut }.forEach { m.remove(it) }
         _stats.value = m
-        prefs.edit().putString("stats", JSONObject().apply { m.forEach { (k, v) -> put(k, v.toJson()) } }.toString()).apply()
+        prefs.edit().putString("stats", JSONObject().apply { m.forEach { (k, v) -> put(k, v.toJson()) } }.toString()).commit()
     }
 
     fun canEdit(): Boolean = !_config.value.strict || System.currentTimeMillis() < editUntil.value
 
     // Unlocks survive a service restart.
     fun saveUnlocks(m: Map<String, Long>) =
-        prefs.edit().putString("unlocks", JSONObject(m as Map<*, *>).toString()).apply()
+        prefs.edit().putString("unlocks", JSONObject(m as Map<*, *>).toString()).commit()
 
     fun loadUnlocks(): Map<String, Long> = runCatching {
         val o = JSONObject(prefs.getString("unlocks", "{}")!!)

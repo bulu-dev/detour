@@ -43,6 +43,11 @@ class ShotsTest {
     @Test fun todayLight() = shot("today_light", ThemeMode.LIGHT) { Root(serviceOn = true, tick = 0) }
     @Test fun setupGuide() = shot("setup_dark", ThemeMode.DARK) { Root(serviceOn = false, tick = 0) }
     @Test fun setupDone() = shot("setup_done_light", ThemeMode.LIGHT) { dev.bulu.detour.ui.SetupScreen(true, {}, {}) }
+    @Test fun appSettings() = shot("app_settings_dark", ThemeMode.DARK) {
+        Store.update { c -> c.copy(guarded = c.guarded + "com.instagram.android").withOverride("com.instagram.android") { it.copy(waitSeconds = 30, minutes = 2) } }
+        Store.count { d -> d.withApp("com.instagram.android") { it.copy(opens = 1, turnedBack = 4) } }
+        dev.bulu.detour.ui.AppSettingsScreen("com.instagram.android") {}
+    }
     @Test fun apps() = shot("apps_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0, startTab = 1) }
     @Test fun filters() = shot("filters_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0, startTab = 2) }
     @Test fun settings() = shot("settings_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0, startTab = 3) }

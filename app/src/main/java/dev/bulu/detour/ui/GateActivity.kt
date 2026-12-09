@@ -55,18 +55,21 @@ class GateActivity : ComponentActivity() {
         Gatekeeper.gateOpenFor = pkg
         val cfg = Store.config.value
         val day = Store.day()
+        val eff = cfg.effective(pkg)
+        // Escalation counts this app's opens today, so a rarely used app is not punished for another one.
+        val appOpens = day.app(pkg).opens
         val (name, icon) = appInfo(this, pkg)
         val motivations = cfg.motivations.ifEmpty { listOf("What did you open your phone for?") }
         input = GateInput(
             appName = name, icon = icon,
             expired = i.getBooleanExtra(EXTRA_EXPIRED, false),
             motivation = keepMotivation ?: motivations.random(),
-            waitSeconds = Escalation.waitSeconds(cfg.waitSeconds, day.opens, cfg.escalate),
+            waitSeconds = Escalation.waitSeconds(eff.waitSeconds, appOpens, eff.escalate),
             opensToday = day.opens, turnedBackToday = day.turnedBack,
-            customPhrase = cfg.customPhrase,
-            extraHard = cfg.escalate && day.opens >= 5,
-            pinHash = cfg.pinHash,
-            minutes = cfg.minutes,
+            customPhrase = eff.customPhrase,
+            extraHard = eff.escalate && appOpens >= 5,
+            pinHash = if (eff.askPin) cfg.pinHash else "",
+            minutes = eff.minutes,
         )
     }
 
@@ -74,7 +77,7 @@ class GateActivity : ComponentActivity() {
     override fun onPause() { super.onPause(); Gatekeeper.gateVisible = false }
 
     private fun turnBack() {
-        Store.count { it.copy(turnedBack = it.turnedBack + 1) }
+        Store.count { d -> d.copy(turnedBack = d.turnedBack + 1).withApp(pkg) { it.copy(turnedBack = it.turnedBack + 1) } }
         Gatekeeper.unlocks.lock(pkg)
         Store.saveUnlocks(Gatekeeper.unlocks.until)
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -85,7 +88,10 @@ class GateActivity : ComponentActivity() {
 
     private fun open(reason: String, minutes: Int) {
         Diag.log("unlocked $pkg for $minutes min ($reason)")
-        Store.count { d -> d.copy(opens = d.opens + 1, reasons = d.reasons + (reason to (d.reasons[reason] ?: 0) + 1)) }
+        Store.count { d ->
+            d.copy(opens = d.opens + 1, reasons = d.reasons + (reason to (d.reasons[reason] ?: 0) + 1))
+                .withApp(pkg) { it.copy(opens = it.opens + 1) }
+        }
         Gatekeeper.unlock(pkg, minutes)
         Gatekeeper.gateOpenFor = null
         finish()
@@ -100,6 +106,10 @@ class GateActivity : ComponentActivity() {
             val pm = ctx.packageManager
             val ai = pm.getApplicationInfo(pkg, 0)
             pm.getApplicationLabel(ai).toString() to pm.getApplicationIcon(ai).toBitmap(96, 96).asImageBitmap()
-        }.getOrDefault(pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() } to null)
+        }.getOrDefault(fallbackName(pkg) to null)
+
+        /** Readable name when the app is not visible to us (uninstalled): skip generic parts like com, android, app. */
+        fun fallbackName(pkg: String) = pkg.split('.').filter { it !in setOf("com", "org", "android", "app", "ss", "ugc", "google") }
+            .maxByOrNull { it.length }.orEmpty().ifEmpty { pkg }.replaceFirstChar { it.uppercase() }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -108,7 +109,7 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.CheckCircle, null, Modifier.size(16.dp), tint = cs.primary)
                 Spacer(Modifier.width(6.dp))
-                Text("Active · ${cfg.guarded.size} apps guarded · ${cfg.enabledRules.size} filters on",
+                Text("Active · ${cfg.guarded.size} app${if (cfg.guarded.size == 1) "" else "s"} guarded · ${cfg.enabledRules.size} filter${if (cfg.enabledRules.size == 1) "" else "s"} on",
                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
@@ -140,6 +141,26 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
                         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Text("%d:%02d left".format(left / 60, left % 60), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                         TextButton(onClick = { Gatekeeper.unlocks.lock(pkg); Store.saveUnlocks(Gatekeeper.unlocks.until) }) { Text("Lock now") }
+                    }
+                }
+            }
+        }
+
+        val perApp = today.apps.filterValues { it.opens + it.turnedBack > 0 }.toList().sortedByDescending { it.second.opens + it.second.turnedBack }
+        if (perApp.isNotEmpty()) {
+            Section("By app today") {
+                perApp.forEach { (pkg, d) ->
+                    val (name, icon) = androidx.compose.runtime.remember(pkg) { GateActivity.appInfo(ctx, pkg) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.size(28.dp)
+                            .then(Modifier.clip(RoundedCornerShape(8.dp))))
+                        else Spacer(Modifier.size(28.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                        Text("${d.turnedBack}", style = MaterialTheme.typography.bodyLarge, color = cs.primary, fontWeight = FontWeight.SemiBold)
+                        Text(" back  ·  ", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                        Text("${d.opens}", style = MaterialTheme.typography.bodyLarge, color = cs.tertiary, fontWeight = FontWeight.SemiBold)
+                        Text(" opened", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     }
                 }
             }

@@ -218,6 +218,33 @@ class GateTest {
         assertFalse(u.isUnlocked("ig"))
     }
 
+    @Test fun appSettingsWinOverGlobal() {
+        val g = Config(waitSeconds = 10, minutes = 5, pinHash = "x:y")
+        val c = g.withOverride("ig") { it.copy(waitSeconds = 30, askPin = false) }
+        assertEquals(30, c.effective("ig").waitSeconds)
+        assertEquals(5, c.effective("ig").minutes)
+        assertFalse(c.effective("ig").askPin)
+        assertEquals(10, c.effective("yt").waitSeconds)
+        assertTrue(c.effective("yt").askPin)
+        // Resetting every value removes the entry.
+        assertTrue(c.withOverride("ig") { dev.bulu.detour.data.AppOverride() }.overrides.isEmpty())
+        // Strict mode: shorter wait or dropping the PIN loosens, longer wait does not.
+        val e = c.effective("ig")
+        assertTrue(e.loosenedBy(e.copy(waitSeconds = 20)))
+        assertFalse(e.loosenedBy(e.copy(waitSeconds = 40, minutes = 2)))
+        assertTrue(g.effective("yt").loosenedBy(g.effective("yt").copy(askPin = false)))
+        // Survives saving.
+        assertEquals(c, Config.fromJson(c.toJson()))
+    }
+
+    @Test fun dayKeepsPerAppCounts() {
+        val d = dev.bulu.detour.data.Day(opens = 2).withApp("ig") { it.copy(opens = 2, turnedBack = 3) }
+        val back = dev.bulu.detour.data.Day.from(org.json.JSONObject(d.toJson().toString()))
+        assertEquals(d, back)
+        assertEquals(3, back.app("ig").turnedBack)
+        assertEquals(0, back.app("yt").opens)
+    }
+
     @Test fun configRoundTrip() {
         val c = Config(guarded = setOf("a", "b"), waitSeconds = 20, strict = true, ownMotivations = listOf("Go outside"),
             rules = Config().rules + ("ig_feed_reels" to true), signals = Config().signals + ("yt_labels" to listOf("Shorts", "Kurz")))

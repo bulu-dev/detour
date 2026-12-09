@@ -124,7 +124,7 @@ class DetourService : AccessibilityService() {
                 currentPkg = pkg
                 if (shield.pkg != pkg) shield.hide()
                 if (pkg in cfg.guarded) Diag.log("front: $pkg (unlocked=${Gatekeeper.unlocks.isUnlocked(pkg)})")
-                Gatekeeper.unlocks.onForeground(pkg, cfg.relockOnLeave)
+                Gatekeeper.unlocks.onForeground(pkg, cfg.effective(pkg).relockOnLeave)
                 covers.clear()
                 chatPass = false
                 main.removeCallbacks(guardTick)
@@ -164,7 +164,7 @@ class DetourService : AccessibilityService() {
                     onOpen = { Diag.log("shield: continue"); Gatekeeper.gateOpenedAt = System.currentTimeMillis(); startGate(pkg, expired) },
                     onBack = {
                         Diag.log("shield: not now")
-                        Store.count { it.copy(turnedBack = it.turnedBack + 1) }
+                        Store.count { d -> d.copy(turnedBack = d.turnedBack + 1).withApp(pkg) { it.copy(turnedBack = it.turnedBack + 1) } }
                         shield.hide()
                         performGlobalAction(GLOBAL_ACTION_HOME)
                     })

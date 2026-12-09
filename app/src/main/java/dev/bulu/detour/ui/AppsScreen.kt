@@ -74,13 +74,15 @@ fun AppsScreen() {
     val canEdit = LocalCanEdit.current
     var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
     var query by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf<String?>(null) }
+    detail?.let { AppSettingsScreen(it) { detail = null }; return }
     LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { loadApps(ctx) } }
 
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = Ui.screen)) {
         item {
             Spacer(Modifier.height(18.dp))
             Text("Guarded apps", style = MaterialTheme.typography.headlineSmall)
-            Text("Opening these shows the Detour screen first: a reason, a sentence to type, a short wait.",
+            Text("Opening these shows the Detour screen first. Tap an app to give it its own wait, unlock time, sentence or PIN.",
                 style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp),
@@ -100,9 +102,11 @@ fun AppsScreen() {
             items(shown, key = { it.pkg }) { a ->
                 val on = a.pkg in cfg.guarded
                 val enabled = canEdit || !on
+                val own = cfg.overrides[a.pkg]?.count ?: 0
+                // Tap the row for this app's own settings; the switch guards it.
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(Ui.controlRadius))
-                        .clickable(enabled = enabled) { toggle(a.pkg, !on) }.padding(horizontal = 8.dp, vertical = 8.dp),
+                        .clickable { detail = a.pkg }.padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (a.icon != null) Image(a.icon, null, Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)))
@@ -110,7 +114,11 @@ fun AppsScreen() {
                     Spacer(Modifier.width(14.dp))
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                         Text(a.name, style = MaterialTheme.typography.bodyLarge)
-                        if (a.pkg in SUGGESTED && !on) Text("Often a time sink", style = MaterialTheme.typography.labelSmall, color = cs.tertiary)
+                        when {
+                            own > 0 -> Text("$own own setting${if (own == 1) "" else "s"}", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                            a.pkg in SUGGESTED && !on -> Text("Often a time sink", style = MaterialTheme.typography.labelSmall, color = cs.tertiary)
+                            on -> Text("Global settings", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        }
                     }
                     Switch(on, { toggle(a.pkg, it) }, enabled = enabled)
                 }
