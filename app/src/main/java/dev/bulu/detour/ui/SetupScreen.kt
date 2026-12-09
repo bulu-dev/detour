@@ -90,6 +90,20 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
                 OutlinedButton(onClick = onChooseApps, shape = RoundedCornerShape(14.dp)) { Text("Choose apps") }
             }
 
+            val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+            Step(
+                n = if (restricted && !serviceOn) 4 else 3, done = pm.isIgnoringBatteryOptimizations(ctx.packageName), optional = true,
+                title = "Keep Detour running",
+                text = "Recommended: some phones stop background services to save battery. Allow Detour to run unrestricted.",
+            ) {
+                OutlinedButton(onClick = {
+                    runCatching {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            android.net.Uri.parse("package:" + ctx.packageName)))
+                    }
+                }, shape = RoundedCornerShape(14.dp)) { Text("Allow") }
+            }
+
             Spacer(Modifier.height(20.dp))
             if (serviceOn) {
                 Button(onClick = onClose, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {

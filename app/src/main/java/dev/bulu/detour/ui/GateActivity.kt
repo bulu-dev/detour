@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import dev.bulu.detour.core.Escalation
+import dev.bulu.detour.data.Diag
 import dev.bulu.detour.data.Store
 import dev.bulu.detour.service.Gatekeeper
 
@@ -45,6 +46,7 @@ class GateActivity : ComponentActivity() {
 
     private fun load(i: Intent) {
         pkg = i.getStringExtra(EXTRA_PKG) ?: run { finish(); return }
+        Diag.log("gate loaded for $pkg")
         Gatekeeper.gateOpenFor = pkg
         val cfg = Store.config.value
         val day = Store.day()
@@ -63,7 +65,7 @@ class GateActivity : ComponentActivity() {
         )
     }
 
-    override fun onResume() { super.onResume(); Gatekeeper.gateVisible = true }
+    override fun onResume() { super.onResume(); Gatekeeper.gateVisible = true; Diag.log("gate visible"); dev.bulu.detour.service.DetourService.running?.hideShield() }
     override fun onPause() { super.onPause(); Gatekeeper.gateVisible = false }
 
     private fun turnBack() {
@@ -77,6 +79,7 @@ class GateActivity : ComponentActivity() {
     }
 
     private fun open(reason: String, minutes: Int) {
+        Diag.log("unlocked $pkg for $minutes min ($reason)")
         Store.count { d -> d.copy(opens = d.opens + 1, reasons = d.reasons + (reason to (d.reasons[reason] ?: 0) + 1)) }
         Gatekeeper.unlock(pkg, minutes)
         Gatekeeper.gateOpenFor = null

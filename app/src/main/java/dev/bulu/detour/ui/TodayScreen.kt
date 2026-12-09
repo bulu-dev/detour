@@ -89,6 +89,19 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
                     }
                 }
             }
+        } else if (dev.bulu.detour.service.DetourService.running == null && now > 0 && !Still.on) {
+            // Switched on in the settings, but Android is not running it (usually after a crash).
+            Surface(Modifier.padding(top = 20.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = cs.tertiaryContainer) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("Detour is switched on but not running", style = MaterialTheme.typography.titleMedium, color = cs.onTertiaryContainer)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Android stopped the service. Open Accessibility, turn Detour off and on again. " +
+                        "If it keeps happening, share the log under Settings → Diagnostics.",
+                        style = MaterialTheme.typography.bodyMedium, color = cs.onTertiaryContainer)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { MainActivity.openAccessibility(ctx) }) { Text("Accessibility settings") }
+                }
+            }
         } else {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.CheckCircle, null, Modifier.size(16.dp), tint = cs.primary)

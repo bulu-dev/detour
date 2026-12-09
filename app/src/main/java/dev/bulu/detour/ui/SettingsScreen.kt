@@ -15,6 +15,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -67,6 +69,7 @@ fun SettingsScreen(now: Long) {
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var updateMsg by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableFloatStateOf(-1f) }
+    var showLog by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
@@ -145,6 +148,29 @@ fun SettingsScreen(now: Long) {
             }
         }
 
+        Section("Diagnostics", subtitle = "If something does not work on your phone") {
+            val on = dev.bulu.detour.service.Gatekeeper.isServiceOn(ctx)
+            val run = dev.bulu.detour.service.DetourService.running != null
+            Text(
+                "Accessibility switch: ${if (on) "on" else "off"}  ·  Service running: ${if (run) "yes" else "no"}",
+                Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium,
+                color = if (on && run) cs.primary else cs.tertiary,
+            )
+            val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+            val exempt = pm.isIgnoringBatteryOptimizations(ctx.packageName)
+            ActionRow(
+                if (exempt) "Battery: unrestricted" else "Let Detour run in the background",
+                if (exempt) "The phone will not stop Detour to save power." else "Some phones stop the service to save battery. Tap to allow.",
+                Icons.Outlined.BatteryChargingFull, enabled = !exempt,
+            ) {
+                runCatching {
+                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        android.net.Uri.parse("package:" + ctx.packageName)))
+                }
+            }
+            ActionRow("View log", "What Detour decided recently, and crashes. No screen content.", Icons.Outlined.BugReport) { showLog = true }
+        }
+
         Section("About") {
             ActionRow("Check for updates", updateMsg ?: "Version ${BuildConfig.VERSION_NAME} · from GitHub releases", Icons.Outlined.SystemUpdate) {
                 updateMsg = "Checking…"
@@ -169,6 +195,30 @@ fun SettingsScreen(now: Long) {
         Spacer(Modifier.height(28.dp))
     }
 
+    if (showLog) {
+        val text = remember { dev.bulu.detour.data.Diag.read().ifBlank { "(empty)" } }
+        AlertDialog(
+            onDismissRequest = { showLog = false },
+            title = { Text("Diagnostics log") },
+            text = {
+                Column(Modifier.height(420.dp).verticalScroll(rememberScrollState(Int.MAX_VALUE))) { Text(text, style = Mono) }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ctx.startActivity(android.content.Intent.createChooser(
+                        android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, text).putExtra(android.content.Intent.EXTRA_SUBJECT, "Detour log"),
+                        "Share log"))
+                }) { Text("Share") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { dev.bulu.detour.data.Diag.clear(); showLog = false }) { Text("Clear") }
+                    TextButton(onClick = { showLog = false }) { Text("Close") }
+                }
+            },
+        )
+    }
     if (unlockDialog) StrictUnlockDialog({ unlockDialog = false }) {
         Store.editUntil.value = System.currentTimeMillis() + 5 * 60_000; unlockDialog = false
     }

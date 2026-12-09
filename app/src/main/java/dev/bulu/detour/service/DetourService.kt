@@ -19,6 +19,7 @@ import dev.bulu.detour.core.INSTAGRAM
 import dev.bulu.detour.core.Rules
 import dev.bulu.detour.core.Unlocks
 import dev.bulu.detour.core.YOUTUBE
+import dev.bulu.detour.data.Diag
 import dev.bulu.detour.data.Store
 import dev.bulu.detour.ui.GateActivity
 
@@ -60,10 +61,16 @@ class DetourService : AccessibilityService() {
     private var chatPass = false
     private var lastExpiryCheck = 0L
 
+    private lateinit var shield: Shield
+
     override fun onServiceConnected() {
+        Diag.init(this)
         Store.init(this)
         covers = Covers(this, getSystemService(WindowManager::class.java))
         inspector = Inspector(this, getSystemService(WindowManager::class.java))
+        shield = Shield(this, getSystemService(WindowManager::class.java))
+        running = this
+        Diag.log("service connected, guarded=${Store.config.value.guarded.size}")
         val now = System.currentTimeMillis()
         Store.loadUnlocks().forEach { (k, v) -> if (v > now && k !in Gatekeeper.unlocks.until) Gatekeeper.unlocks.until[k] = v }
         refreshIgnore()
@@ -74,11 +81,12 @@ class DetourService : AccessibilityService() {
         ignore = setOf(packageName, "com.android.systemui", "android") + ime
     }
 
-    private fun ready() = ::covers.isInitialized && ::inspector.isInitialized
+    private fun ready() = ::covers.isInitialized && ::inspector.isInitialized && ::shield.isInitialized
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         if (!ready()) return
         val pkg = e.packageName?.toString() ?: return
+        if (pkg == packageName && Gatekeeper.gateVisible && shield.showing) shield.hide()
         if (pkg in ignore) {
             // Notification shade or quick settings: covers would float over it.
             if (pkg == "com.android.systemui" && e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) covers.clear()
@@ -94,6 +102,8 @@ class DetourService : AccessibilityService() {
                 if (isState) refreshIgnore()
                 if (pkg in ignore) return
                 currentPkg = pkg
+                if (shield.pkg != pkg) shield.hide()
+                if (pkg in cfg.guarded) Diag.log("front: $pkg (unlocked=${Gatekeeper.unlocks.isUnlocked(pkg)})")
                 Gatekeeper.unlocks.onForeground(pkg, cfg.relockOnLeave)
                 covers.clear()
                 chatPass = false
@@ -116,25 +126,39 @@ class DetourService : AccessibilityService() {
 
     private fun showGate(pkg: String, expired: Boolean) {
         val now = System.currentTimeMillis()
-        if (Gatekeeper.gateVisible || (Gatekeeper.gateOpenFor == pkg && now - Gatekeeper.gateOpenedAt < 2500)) return
+        if (Gatekeeper.gateVisible || shield.pkg == pkg || (Gatekeeper.gateOpenFor == pkg && now - Gatekeeper.gateOpenedAt < 2500)) return
         Gatekeeper.gateOpenFor = pkg
         Gatekeeper.gateOpenedAt = now
         covers.clear()
         inspector.showFor(pkg, false)
-        val started = runCatching {
-            startActivity(Intent(this, GateActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                .putExtra(GateActivity.EXTRA_PKG, pkg)
-                .putExtra(GateActivity.EXTRA_EXPIRED, expired))
-        }.isSuccess
-        // If Android refused to bring the gate up, don't leave the app open: go home instead.
+        val started = startGate(pkg, expired)
+        Diag.log("gate requested for $pkg (startActivity ok=$started)")
+        // If the Detour screen did not come up (slow start or a blocked background start), hide the app behind a
+        // full-screen cover. Tapping it opens the Detour screen; a tap in our own window may always start it.
         main.postDelayed({
             if (!Gatekeeper.gateVisible && currentPkg == pkg && !Gatekeeper.unlocks.isUnlocked(pkg)) {
-                performGlobalAction(GLOBAL_ACTION_HOME)
-                covers.toast("Detour could not show its screen")
+                Diag.log("gate not visible after 1.5 s -> shield for $pkg")
+                shield.show(pkg, GateActivity.appInfo(this, pkg).first,
+                    onOpen = { Diag.log("shield: continue"); Gatekeeper.gateOpenedAt = System.currentTimeMillis(); startGate(pkg, expired) },
+                    onBack = {
+                        Diag.log("shield: not now")
+                        Store.count { it.copy(turnedBack = it.turnedBack + 1) }
+                        shield.hide()
+                        performGlobalAction(GLOBAL_ACTION_HOME)
+                    })
             }
-        }, if (started) 1200 else 0)
+        }, 1500)
     }
+
+    /** The gate screen calls this when it is in front: the shield must not sit on top of it. */
+    fun hideShield() = main.post { if (ready()) shield.hide() }
+
+    private fun startGate(pkg: String, expired: Boolean) = runCatching {
+        startActivity(Intent(this, GateActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            .putExtra(GateActivity.EXTRA_PKG, pkg)
+            .putExtra(GateActivity.EXTRA_EXPIRED, expired))
+    }.onFailure { Diag.log("startActivity failed: $it") }.isSuccess
 
     // -------------------------------------------------------------- filters
 
@@ -184,6 +208,7 @@ class DetourService : AccessibilityService() {
     private fun bounce(rule: String, root: AccessibilityNodeInfo) {
         val now = System.currentTimeMillis()
         if (now - lastBlockAt < 600) return
+        Diag.log("block $rule")
         blockStreak = if (now - lastBlockAt < 4000) blockStreak + 1 else 1
         lastBlockAt = now
         if (blockStreak == 1) {
@@ -240,12 +265,22 @@ class DetourService : AccessibilityService() {
 
     override fun onInterrupt() { if (ready()) covers.clear() }
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        Diag.log("service unbound")
+        if (running === this) running = null
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
-        if (ready()) { covers.clear(); inspector.showFor("", false) }
+        Diag.log("service destroyed")
+        if (running === this) running = null
+        if (ready()) { covers.clear(); inspector.showFor("", false); shield.hide() }
         super.onDestroy()
     }
 
     companion object {
+        /** Set while Android has the service bound and running. */
+        @Volatile var running: DetourService? = null
         const val MAX_NODES = 1500
 
         fun shortId(n: AccessibilityNodeInfo) = n.viewIdResourceName?.substringAfter(":id/") ?: ""
