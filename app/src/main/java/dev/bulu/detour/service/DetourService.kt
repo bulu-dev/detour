@@ -86,7 +86,7 @@ class DetourService : AccessibilityService() {
         inspector = Inspector(this, getSystemService(WindowManager::class.java))
         shield = Shield(this, getSystemService(WindowManager::class.java))
         running = this
-        Diag.log("service connected, guarded=${Store.config.value.guarded.size}")
+        Diag.log("service connected, guarded=${Store.config.value.guarded.size}" + if (dev.bulu.detour.data.Oem.isXiaomi) ", xiaomi bg popups=${dev.bulu.detour.data.Oem.backgroundPopupsAllowed(this)} autostart=${dev.bulu.detour.data.Oem.autostartAllowed(this)}" else "")
         Gatekeeper.unlocks.restore(Store.loadUnlocks())
         refreshIgnore()
     }
@@ -157,9 +157,16 @@ class DetourService : AccessibilityService() {
         Diag.log("gate requested for $pkg (startActivity ok=$started)")
         // If the Detour screen did not come up (slow start or a blocked background start), hide the app behind a
         // full-screen cover. Tapping it opens the Detour screen; a tap in our own window may always start it.
+        // Some phones (Xiaomi) drop the first background start silently: try once more before the shield.
         main.postDelayed({
             if (!Gatekeeper.gateVisible && currentPkg == pkg && !Gatekeeper.unlocks.isUnlocked(pkg)) {
-                Diag.log("gate not visible after 1.5 s -> shield for $pkg")
+                Diag.log("gate not visible after 0.6 s -> retry")
+                startGate(pkg, expired)
+            }
+        }, 600)
+        main.postDelayed({
+            if (!Gatekeeper.gateVisible && currentPkg == pkg && !Gatekeeper.unlocks.isUnlocked(pkg)) {
+                Diag.log("gate not visible after 1.5 s -> shield for $pkg (bg popups=${dev.bulu.detour.data.Oem.backgroundPopupsAllowed(this)})")
                 shield.show(pkg, GateActivity.appInfo(this, pkg).first,
                     onOpen = { Diag.log("shield: continue"); Gatekeeper.gateOpenedAt = System.currentTimeMillis(); startGate(pkg, expired) },
                     onBack = {

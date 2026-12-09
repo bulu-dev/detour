@@ -99,7 +99,8 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
                     Text("Detour is switched on but not running", style = MaterialTheme.typography.titleMedium, color = cs.onTertiaryContainer)
                     Spacer(Modifier.height(6.dp))
                     Text("Android stopped the service. Open Accessibility, turn Detour off and on again. " +
-                        "If it keeps happening, share the log under Settings → Diagnostics.",
+                        (if (dev.bulu.detour.data.Oem.isXiaomi) "On Xiaomi, turn on Autostart and lock Detour in Recents (Settings → Diagnostics). "
+                        else "If it keeps happening, share the log under Settings → Diagnostics."),
                         style = MaterialTheme.typography.bodyMedium, color = cs.onTertiaryContainer)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { MainActivity.openAccessibility(ctx) }) { Text("Accessibility settings") }

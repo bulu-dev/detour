@@ -41,7 +41,10 @@ class GateActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val p = intent.getStringExtra(EXTRA_PKG) ?: return
-        setIntent(intent); load(intent)
+        setIntent(intent)
+        // A retried start for the same app keeps the screen as it is (typed text, motivation).
+        if (p == pkg && input != null && !intent.getBooleanExtra(EXTRA_EXPIRED, false)) return
+        load(intent)
     }
 
     override fun onSaveInstanceState(out: Bundle) {

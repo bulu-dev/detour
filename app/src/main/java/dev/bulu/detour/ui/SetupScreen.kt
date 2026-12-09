@@ -104,6 +104,23 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
                 }, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Allow") }
             }
 
+            if (dev.bulu.detour.data.Oem.isXiaomi) {
+                Step(
+                    n = (if (restricted && !serviceOn) 4 else 3) + 1, done = dev.bulu.detour.data.Oem.backgroundPopupsAllowed(ctx) == true,
+                    title = "Xiaomi: allow pop-ups",
+                    text = "Xiaomi blocks the Detour screen unless \"Display pop-up windows while running in the background\" is allowed (Other permissions).",
+                ) {
+                    OutlinedButton(onClick = { dev.bulu.detour.data.Oem.openPermissions(ctx) }, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Open") }
+                }
+                Step(
+                    n = (if (restricted && !serviceOn) 4 else 3) + 2, done = dev.bulu.detour.data.Oem.autostartAllowed(ctx) == true, optional = true,
+                    title = "Xiaomi: Autostart",
+                    text = "Turn on Autostart for Detour, otherwise Xiaomi stops the service. Also lock Detour in Recents (pull its card down).",
+                ) {
+                    OutlinedButton(onClick = { dev.bulu.detour.data.Oem.openAutostart(ctx) }, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Open") }
+                }
+            }
+
             Spacer(Modifier.height(20.dp))
             if (serviceOn) {
                 Button(onClick = onClose, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(Ui.controlRadius)) {

@@ -33,3 +33,12 @@ Repo bulu-dev/detour, Release mit APK.
 ## Offen / nächste Schritte
 - Erkennung am echten Handy prüfen: Inspektor-Captures von YouTube-Home (Shorts-Reihe), Shorts-Player, IG-Reels, IG-Explore, IG-Suche mit Text, IG-Chat
 - Danach Signals-Defaults anpassen
+
+## 0.2.1 (2026-12-09)
+- Log from Xiaomi 2510EPC8BG (HyperOS, API 36): the first gate start was silently blocked, so the shield appeared, and the service was killed several times.
+- Fix:
+  - Oem.kt with the MIUI AppOps check (10021 background pop-ups, 10008 Autostart) and intents into the security center;
+  - Xiaomi steps in Setup and Diagnostics;
+  - a gate retry after 600 ms;
+  - onNewIntent for the same package keeps the input.
+- Open: the user should grant the pop-up permission and Autostart on the phone, then send a new log.

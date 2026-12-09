@@ -18,6 +18,8 @@ import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Password
@@ -167,6 +169,21 @@ fun SettingsScreen(now: Long) {
                     ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         android.net.Uri.parse("package:" + ctx.packageName)))
                 }
+            }
+            if (dev.bulu.detour.data.Oem.isXiaomi) {
+                val popups = dev.bulu.detour.data.Oem.backgroundPopupsAllowed(ctx)
+                ActionRow(
+                    if (popups == true) "Xiaomi pop-ups: allowed" else "Xiaomi: allow pop-ups",
+                    if (popups == true) "The Detour screen may open from the background."
+                    else "Other permissions → \"Display pop-up windows while running in the background\". Without it the screen often does not appear.",
+                    Icons.Outlined.OpenInNew,
+                ) { dev.bulu.detour.data.Oem.openPermissions(ctx) }
+                val auto = dev.bulu.detour.data.Oem.autostartAllowed(ctx)
+                ActionRow(
+                    if (auto == true) "Xiaomi Autostart: on" else "Xiaomi: turn on Autostart",
+                    "Keeps the service from being stopped. Also lock Detour in Recents.",
+                    Icons.Outlined.RestartAlt,
+                ) { dev.bulu.detour.data.Oem.openAutostart(ctx) }
             }
             ActionRow("View log", "What Detour decided recently, and crashes. No screen content.", Icons.Outlined.BugReport) { showLog = true }
         }
