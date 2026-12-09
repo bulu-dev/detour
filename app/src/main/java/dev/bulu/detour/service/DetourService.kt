@@ -60,6 +60,22 @@ class DetourService : AccessibilityService() {
     private var lastChatSeen = 0L
     private var chatPass = false
     private var lastExpiryCheck = 0L
+    private var lastResync = 0L
+
+    /**
+     * Once a second while a guarded app is in front: catches an unlock running out while the app is idle
+     * (no events), and a second guarded app opened while another gate was showing.
+     */
+    private val guardTick = object : Runnable {
+        override fun run() {
+            val pkg = currentPkg
+            if (!ready() || pkg !in Store.config.value.guarded) return
+            if (!Gatekeeper.unlocks.isUnlocked(pkg) && !Gatekeeper.gateVisible) {
+                showGate(pkg, expired = Gatekeeper.unlocks.until.containsKey(pkg))
+            }
+            main.postDelayed(this, 1000)
+        }
+    }
 
     private lateinit var shield: Shield
 
@@ -71,8 +87,7 @@ class DetourService : AccessibilityService() {
         shield = Shield(this, getSystemService(WindowManager::class.java))
         running = this
         Diag.log("service connected, guarded=${Store.config.value.guarded.size}")
-        val now = System.currentTimeMillis()
-        Store.loadUnlocks().forEach { (k, v) -> if (v > now && k !in Gatekeeper.unlocks.until) Gatekeeper.unlocks.until[k] = v }
+        Gatekeeper.unlocks.restore(Store.loadUnlocks())
         refreshIgnore()
     }
 
@@ -98,7 +113,12 @@ class DetourService : AccessibilityService() {
             val isState = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             // A popup from another app (permission dialog, share sheet) can end without a new state event:
             // resync from the window that is really active.
-            if (isState || rootInActiveWindow?.packageName?.toString() == pkg) {
+            val now = System.currentTimeMillis()
+            val resync = !isState && now - lastResync > 500 && run {
+                lastResync = now
+                rootInActiveWindow?.packageName?.toString() == pkg
+            }
+            if (isState || resync) {
                 if (isState) refreshIgnore()
                 if (pkg in ignore) return
                 currentPkg = pkg
@@ -107,6 +127,8 @@ class DetourService : AccessibilityService() {
                 Gatekeeper.unlocks.onForeground(pkg, cfg.relockOnLeave)
                 covers.clear()
                 chatPass = false
+                main.removeCallbacks(guardTick)
+                if (pkg in cfg.guarded) main.postDelayed(guardTick, 1000)
             } else return
         }
         inspector.showFor(pkg, cfg.inspector && !Gatekeeper.gateVisible && (pkg == YOUTUBE || pkg == INSTAGRAM || pkg in cfg.guarded))
@@ -274,6 +296,7 @@ class DetourService : AccessibilityService() {
     override fun onDestroy() {
         Diag.log("service destroyed")
         if (running === this) running = null
+        main.removeCallbacksAndMessages(null)
         if (ready()) { covers.clear(); inspector.showFor("", false); shield.hide() }
         super.onDestroy()
     }

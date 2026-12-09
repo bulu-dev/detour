@@ -23,8 +23,18 @@ object Phrase {
         return i
     }
 
-    /** Typing adds one or two characters at a time; anything bigger is a paste or a suggestion and is rejected. */
-    fun acceptEdit(old: String, new: String): Boolean = new.length <= old.length + 2
+    /**
+     * Typing adds a few characters at a time; swipe typing adds one word. Several words at once is a paste
+     * of the sentence and is rejected.
+     */
+    fun acceptEdit(old: String, new: String): Boolean {
+        if (new.length <= old.length + 2) return true
+        if (new.length - old.length > 16) return false
+        var p = 0
+        while (p < old.length && p < new.length && old[p] == new[p]) p++
+        val added = new.substring(p, p + (new.length - old.length).coerceAtMost(new.length - p))
+        return added.trim().split(' ').filter { it.isNotEmpty() }.size <= 1
+    }
 
     fun build(app: String, reason: Reason, custom: String, extraHard: Boolean): String {
         val base = custom.trim().takeIf { it.isNotEmpty() }?.replace("{app}", app)
@@ -66,6 +76,12 @@ class Unlocks(private val clock: () -> Long = System::currentTimeMillis, val gra
     private val leftAt = mutableMapOf<String, Long>()
     var foreground: String? = null
         private set
+
+    /** Restores saved unlocks, ignoring ones that cannot be real (clock changed, corrupt data). */
+    fun restore(saved: Map<String, Long>) {
+        val now = clock()
+        saved.forEach { (k, v) -> if (v > now && v - now <= 16 * 60_000L && k !in until) until[k] = v }
+    }
 
     fun unlock(pkg: String, minutes: Int) {
         until[pkg] = clock() + minutes * 60_000L

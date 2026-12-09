@@ -179,6 +179,9 @@ class GateTest {
         assertTrue(Phrase.acceptEdit("I am", "I am "))
         assertTrue(Phrase.acceptEdit("I am", "I"))
         assertFalse(Phrase.acceptEdit("I", "I am opening Instagram"))
+        // Swipe typing commits one word at a time.
+        assertTrue(Phrase.acceptEdit("I am ", "I am opening "))
+        assertFalse(Phrase.acceptEdit("", "I am opening Instagram on purpose"))
     }
 
     @Test fun customPhraseAndEscalation() {
@@ -205,6 +208,10 @@ class GateTest {
         now = 40_000; u.onForeground("launcher", true)
         now = 120_000; u.onForeground("ig", true)
         assertFalse(u.isUnlocked("ig"))
+        // Saved unlocks from an impossible future (clock changed) are dropped.
+        val r = Unlocks({ now })
+        r.restore(mapOf("a" to now + 5 * 60_000, "b" to now + 3 * 3600_000, "c" to now - 1))
+        assertEquals(setOf("a"), r.until.keys)
         // Time runs out.
         u.unlock("ig", 1)
         now += 61_000

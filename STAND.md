@@ -24,6 +24,7 @@ Repo bulu-dev/detour, Release mit APK.
 - [x] App komplett, Tests grün, Release-APK signiert (1,4 MB)
 - [x] 0.1.1: Einrichtungs-Bildschirm beim Start (SetupScreen), solange der Dienst aus ist
 - [x] 0.1.2: User-Test: IG wurde geschlossen (Home-Fallback nach 1,2 s), danach keine Reaktion (Dienst vermutlich abgestürzt/gestoppt). Fix: Shield-Overlay statt Home, Diag-Log + Crash-Handler (Settings → Diagnostics), Warnung "on but not running", Akku-Ausnahme. Ursache noch offen -> Log vom User abwarten
+- [x] 0.1.3: User zufrieden. Robustheit: guardTick (1 s) für Ablauf ohne Events + zweite Schutz-App, Swipe-Tippen erlaubt, Motivation bei Drehung, Unlock-Restore max. 16 min, Resync gedrosselt
 - [x] Design-Review per Screenshots (Akzentfläche dunkel auf Pflaume, Slider ohne Ticks)
 - [x] Code-Review (Sonnet) eingearbeitet: Vordergrund-Resync nach Popups, Gate-Fallback Home, kein Relaunch nach Turn back, Drossel 180 ms, Absturz-Schutz
 

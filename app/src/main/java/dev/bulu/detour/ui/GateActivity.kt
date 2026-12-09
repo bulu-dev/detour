@@ -27,7 +27,7 @@ class GateActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         enableEdgeToEdge()
-        load(intent)
+        load(intent, savedInstanceState?.getString("motivation"))
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = turnBack()
         })
@@ -44,7 +44,12 @@ class GateActivity : ComponentActivity() {
         setIntent(intent); load(intent)
     }
 
-    private fun load(i: Intent) {
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        input?.let { out.putString("motivation", it.motivation) }
+    }
+
+    private fun load(i: Intent, keepMotivation: String? = null) {
         pkg = i.getStringExtra(EXTRA_PKG) ?: run { finish(); return }
         Diag.log("gate loaded for $pkg")
         Gatekeeper.gateOpenFor = pkg
@@ -55,7 +60,7 @@ class GateActivity : ComponentActivity() {
         input = GateInput(
             appName = name, icon = icon,
             expired = i.getBooleanExtra(EXTRA_EXPIRED, false),
-            motivation = motivations.random(),
+            motivation = keepMotivation ?: motivations.random(),
             waitSeconds = Escalation.waitSeconds(cfg.waitSeconds, day.opens, cfg.escalate),
             opensToday = day.opens, turnedBackToday = day.turnedBack,
             customPhrase = cfg.customPhrase,
