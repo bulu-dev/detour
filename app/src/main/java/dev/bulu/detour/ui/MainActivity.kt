@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         enableEdgeToEdge()
+        serviceOn = Gatekeeper.isServiceOn(this)
         Store.update { c ->
             if (c.onboarded) c else c.copy(
                 onboarded = true,
@@ -84,6 +85,8 @@ private enum class Tab(val label: String) { TODAY("Today"), APPS("Apps"), FILTER
 @Composable
 fun Root(serviceOn: Boolean, tick: Long, startTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
+    // Setup guide on start while the service is off; stays until closed so the user sees the steps tick off.
+    var showSetup by rememberSaveable { mutableStateOf(!serviceOn) }
     val editUntil by Store.editUntil.collectAsStateWithLifecycle()
     val cfg by Store.config.collectAsStateWithLifecycle()
     var now by androidx.compose.runtime.remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -91,6 +94,10 @@ fun Root(serviceOn: Boolean, tick: Long, startTab: Int = 0) {
     val canEdit = !cfg.strict || now < editUntil
 
     CompositionLocalProvider(LocalCanEdit provides canEdit) {
+        if (showSetup) {
+            SetupScreen(serviceOn, onChooseApps = { showSetup = false; tab = 1 }, onClose = { showSetup = false })
+            return@CompositionLocalProvider
+        }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
@@ -114,7 +121,7 @@ fun Root(serviceOn: Boolean, tick: Long, startTab: Int = 0) {
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(pad)) {
                 when (Tab.entries[tab]) {
-                    Tab.TODAY -> TodayScreen(serviceOn, now, openTab = { tab = it })
+                    Tab.TODAY -> TodayScreen(serviceOn, now, openTab = { tab = it }, openSetup = { showSetup = true })
                     Tab.APPS -> AppsScreen()
                     Tab.FILTERS -> FiltersScreen()
                     Tab.SETTINGS -> SettingsScreen(now)

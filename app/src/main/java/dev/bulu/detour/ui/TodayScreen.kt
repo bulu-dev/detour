@@ -46,7 +46,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit) {
+fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup: () -> Unit = {}) {
     val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     val stats by Store.stats.collectAsStateWithLifecycle()
@@ -85,7 +85,7 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { MainActivity.openAccessibility(ctx) }) { Text("Accessibility settings") }
-                        TextButton(onClick = { MainActivity.openAppInfo(ctx) }) { Text("App info", color = cs.onTertiaryContainer) }
+                        TextButton(onClick = openSetup) { Text("Step by step", color = cs.onTertiaryContainer) }
                     }
                 }
             }

@@ -39,8 +39,10 @@ class ShotsTest {
     @Test fun gate() = shot("gate_dark", ThemeMode.DARK) { GateScreen(gate, {}, { _, _ -> }) }
     @Test fun gateReason() = shot("gate_reason_dark", ThemeMode.DARK) { GateScreen(gate, {}, { _, _ -> }, startReason = Reason.BORED) }
     @Test fun gateLight() = shot("gate_light", ThemeMode.LIGHT) { GateScreen(gate, {}, { _, _ -> }, startReason = Reason.MESSAGE) }
-    @Test fun today() = shot("today_dark", ThemeMode.DARK) { Root(serviceOn = false, tick = 0) }
+    @Test fun today() = shot("today_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0) }
     @Test fun todayLight() = shot("today_light", ThemeMode.LIGHT) { Root(serviceOn = true, tick = 0) }
+    @Test fun setupGuide() = shot("setup_dark", ThemeMode.DARK) { Root(serviceOn = false, tick = 0) }
+    @Test fun setupDone() = shot("setup_done_light", ThemeMode.LIGHT) { dev.bulu.detour.ui.SetupScreen(true, {}, {}) }
     @Test fun apps() = shot("apps_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0, startTab = 1) }
     @Test fun filters() = shot("filters_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0, startTab = 2) }
     @Test fun settings() = shot("settings_dark", ThemeMode.DARK) { Root(serviceOn = true, tick = 0, startTab = 3) }
