@@ -45,7 +45,8 @@ class Covers(private val service: DetourService, private val wm: WindowManager) 
         if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
     }
 
-    fun show(list: List<Cover>) {
+    fun show(all: List<Cover>) {
+        val list = all.filter { it.box.w > 4 && it.box.h > 4 }
         while (views.size > list.size) runCatching { wm.removeView(views.removeAt(views.lastIndex)) }
         list.forEachIndexed { i, c ->
             val label = Rules.byKey[c.rule]?.coverLabel ?: ""
@@ -61,9 +62,10 @@ class Covers(private val service: DetourService, private val wm: WindowManager) 
         }
     }
 
-    fun clear() = show(emptyList())
+    fun clear() { touchable = true; show(emptyList()) }
 
     fun setTouchable(t: Boolean) {
+        if (touchable == t) return
         touchable = t
         views.forEach { v -> v.cover?.let { c -> runCatching { wm.updateViewLayout(v, params(c)) } } }
     }

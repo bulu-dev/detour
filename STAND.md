@@ -23,6 +23,7 @@ Repo bulu-dev/detour, Release mit APK.
 ## Erledigt
 - [x] App komplett, Tests grün, Release-APK signiert (1,4 MB)
 - [x] Design-Review per Screenshots (Akzentfläche dunkel auf Pflaume, Slider ohne Ticks)
+- [x] Code-Review (Sonnet) eingearbeitet: Vordergrund-Resync nach Popups, Gate-Fallback Home, kein Relaunch nach Turn back, Drossel 180 ms, Absturz-Schutz
 
 ## Offen / nächste Schritte
 - Erkennung am echten Handy prüfen: Inspektor-Captures von YouTube-Home (Shorts-Reihe), Shorts-Player, IG-Reels, IG-Explore, IG-Suche mit Text, IG-Chat

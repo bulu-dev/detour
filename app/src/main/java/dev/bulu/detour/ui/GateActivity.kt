@@ -40,7 +40,7 @@ class GateActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val p = intent.getStringExtra(EXTRA_PKG) ?: return
-        if (p != pkg) { setIntent(intent); load(intent) }
+        setIntent(intent); load(intent)
     }
 
     private fun load(i: Intent) {
@@ -71,7 +71,8 @@ class GateActivity : ComponentActivity() {
         Gatekeeper.unlocks.lock(pkg)
         Store.saveUnlocks(Gatekeeper.unlocks.until)
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Gatekeeper.gateOpenFor = null
+        // Keep gateOpenFor: suppresses a relaunch while the guarded app still sends events on its way out.
+        Gatekeeper.gateOpenedAt = System.currentTimeMillis()
         finish()
     }
 

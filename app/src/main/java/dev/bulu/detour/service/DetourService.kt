@@ -64,12 +64,20 @@ class DetourService : AccessibilityService() {
         Store.init(this)
         covers = Covers(this, getSystemService(WindowManager::class.java))
         inspector = Inspector(this, getSystemService(WindowManager::class.java))
-        Gatekeeper.unlocks.until.putAll(Store.loadUnlocks())
-        val ime = getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }
+        val now = System.currentTimeMillis()
+        Store.loadUnlocks().forEach { (k, v) -> if (v > now && k !in Gatekeeper.unlocks.until) Gatekeeper.unlocks.until[k] = v }
+        refreshIgnore()
+    }
+
+    private fun refreshIgnore() {
+        val ime = runCatching { getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName } }.getOrDefault(emptyList())
         ignore = setOf(packageName, "com.android.systemui", "android") + ime
     }
 
+    private fun ready() = ::covers.isInitialized && ::inspector.isInitialized
+
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (!ready()) return
         val pkg = e.packageName?.toString() ?: return
         if (pkg in ignore) {
             // Notification shade or quick settings: covers would float over it.
@@ -78,14 +86,20 @@ class DetourService : AccessibilityService() {
         }
         val cfg = Store.config.value
 
-        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != currentPkg) {
-            currentPkg = pkg
-            Gatekeeper.unlocks.onForeground(pkg, cfg.relockOnLeave)
-            covers.clear()
-            chatPass = false
-            inspector.showFor(pkg, cfg.inspector && (pkg == YOUTUBE || pkg == INSTAGRAM || pkg in cfg.guarded))
+        if (pkg != currentPkg) {
+            val isState = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            // A popup from another app (permission dialog, share sheet) can end without a new state event:
+            // resync from the window that is really active.
+            if (isState || rootInActiveWindow?.packageName?.toString() == pkg) {
+                if (isState) refreshIgnore()
+                if (pkg in ignore) return
+                currentPkg = pkg
+                Gatekeeper.unlocks.onForeground(pkg, cfg.relockOnLeave)
+                covers.clear()
+                chatPass = false
+            } else return
         }
-        if (pkg != currentPkg) return
+        inspector.showFor(pkg, cfg.inspector && !Gatekeeper.gateVisible && (pkg == YOUTUBE || pkg == INSTAGRAM || pkg in cfg.guarded))
 
         if (pkg in cfg.guarded) {
             val now = System.currentTimeMillis()
@@ -102,16 +116,24 @@ class DetourService : AccessibilityService() {
 
     private fun showGate(pkg: String, expired: Boolean) {
         val now = System.currentTimeMillis()
-        if (Gatekeeper.gateVisible || (Gatekeeper.gateOpenFor == pkg && now - Gatekeeper.gateOpenedAt < 2000)) return
+        if (Gatekeeper.gateVisible || (Gatekeeper.gateOpenFor == pkg && now - Gatekeeper.gateOpenedAt < 2500)) return
         Gatekeeper.gateOpenFor = pkg
         Gatekeeper.gateOpenedAt = now
         covers.clear()
-        runCatching {
+        inspector.showFor(pkg, false)
+        val started = runCatching {
             startActivity(Intent(this, GateActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 .putExtra(GateActivity.EXTRA_PKG, pkg)
                 .putExtra(GateActivity.EXTRA_EXPIRED, expired))
-        }
+        }.isSuccess
+        // If Android refused to bring the gate up, don't leave the app open: go home instead.
+        main.postDelayed({
+            if (!Gatekeeper.gateVisible && currentPkg == pkg && !Gatekeeper.unlocks.isUnlocked(pkg)) {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                covers.toast("Detour could not show its screen")
+            }
+        }, if (started) 1200 else 0)
     }
 
     // -------------------------------------------------------------- filters
@@ -119,7 +141,7 @@ class DetourService : AccessibilityService() {
     private fun scheduleEval() {
         if (evalPending) return
         evalPending = true
-        val wait = (70 - (System.currentTimeMillis() - lastEval)).coerceAtLeast(0)
+        val wait = (180 - (System.currentTimeMillis() - lastEval)).coerceAtLeast(0)
         main.postDelayed({ evalPending = false; lastEval = System.currentTimeMillis(); evaluate() }, wait)
     }
 
@@ -200,6 +222,7 @@ class DetourService : AccessibilityService() {
     /** Lets a swipe that started on a cover reach the app underneath, so the feed still scrolls. */
     fun replaySwipe(path: android.graphics.Path, ms: Long) {
         covers.setTouchable(false)
+        main.postDelayed({ covers.setTouchable(true) }, ms.coerceIn(60, 600) + 800)
         val g = android.accessibilityservice.GestureDescription.Builder()
             .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, ms.coerceIn(60, 600)))
             .build()
@@ -215,15 +238,15 @@ class DetourService : AccessibilityService() {
         return Inspector.dump(root, flattenWithDepth(root))
     }
 
-    override fun onInterrupt() { covers.clear() }
+    override fun onInterrupt() { if (ready()) covers.clear() }
 
     override fun onDestroy() {
-        covers.clear(); inspector.showFor("", false)
+        if (ready()) { covers.clear(); inspector.showFor("", false) }
         super.onDestroy()
     }
 
     companion object {
-        const val MAX_NODES = 2500
+        const val MAX_NODES = 1500
 
         fun shortId(n: AccessibilityNodeInfo) = n.viewIdResourceName?.substringAfter(":id/") ?: ""
 
