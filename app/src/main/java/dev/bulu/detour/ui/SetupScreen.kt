@@ -53,7 +53,7 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
     Surface(Modifier.fillMaxSize(), color = cs.background) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = Ui.screen, vertical = 16.dp),
         ) {
             LogoMark(Modifier.size(44.dp))
             Spacer(Modifier.height(18.dp))
@@ -71,7 +71,7 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
                 n = 1, done = serviceOn, title = "Turn on Detour in Accessibility",
                 text = "Tap the button, then Installed apps (or Downloaded apps) → Detour → switch on → Allow.",
             ) {
-                Button(onClick = { MainActivity.openAccessibility(ctx) }, shape = RoundedCornerShape(14.dp)) { Text("Open Accessibility") }
+                Button(onClick = { MainActivity.openAccessibility(ctx) }, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Open Accessibility") }
             }
             if (restricted && !serviceOn) {
                 Step(
@@ -80,14 +80,14 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
                         "\"Allow restricted settings\", confirm, then go back to step 1. On some phones the ⋮ menu only " +
                         "appears after you tried step 1 once.",
                 ) {
-                    OutlinedButton(onClick = { MainActivity.openAppInfo(ctx) }, shape = RoundedCornerShape(14.dp)) { Text("Open App info") }
+                    OutlinedButton(onClick = { MainActivity.openAppInfo(ctx) }, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Open App info") }
                 }
             }
             Step(
                 n = if (restricted && !serviceOn) 3 else 2, done = cfg.guarded.isNotEmpty(), title = "Choose the apps to guard",
                 text = if (cfg.guarded.isEmpty()) "No app is guarded yet." else "${cfg.guarded.size} apps guarded. You can change this any time.",
             ) {
-                OutlinedButton(onClick = onChooseApps, shape = RoundedCornerShape(14.dp)) { Text("Choose apps") }
+                OutlinedButton(onClick = onChooseApps, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Choose apps") }
             }
 
             val pm = ctx.getSystemService(android.os.PowerManager::class.java)
@@ -101,12 +101,12 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
                         ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                             android.net.Uri.parse("package:" + ctx.packageName)))
                     }
-                }, shape = RoundedCornerShape(14.dp)) { Text("Allow") }
+                }, shape = RoundedCornerShape(Ui.controlRadius)) { Text("Allow") }
             }
 
             Spacer(Modifier.height(20.dp))
             if (serviceOn) {
-                Button(onClick = onClose, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
+                Button(onClick = onClose, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(Ui.controlRadius)) {
                     Text("Done", style = MaterialTheme.typography.titleMedium)
                 }
             } else {
@@ -122,9 +122,9 @@ fun SetupScreen(serviceOn: Boolean, onChooseApps: () -> Unit, onClose: () -> Uni
 @Composable
 private fun Step(n: Int, done: Boolean, title: String, text: String, optional: Boolean = false, action: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(22.dp),
+    Surface(Modifier.fillMaxWidth().padding(bottom = Ui.gap), shape = RoundedCornerShape(Ui.cardRadius),
         color = if (done) cs.primaryContainer.copy(alpha = 0.55f) else cs.surfaceContainer) {
-        Row(Modifier.padding(18.dp)) {
+        Row(Modifier.padding(Ui.cardPad)) {
             Box(
                 Modifier.size(30.dp).clip(CircleShape).background(if (done) cs.primary else if (optional) cs.surfaceContainerHighest else cs.secondaryContainer),
                 contentAlignment = Alignment.Center,

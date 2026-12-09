@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +55,7 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
     val cfg by Store.config.collectAsStateWithLifecycle()
     val today = stats[LocalDate.now().toString()] ?: Day()
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Ui.screen)) {
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             LogoMark(Modifier.size(30.dp))
@@ -62,8 +64,8 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
         }
 
         if (!serviceOn) {
-            Surface(Modifier.padding(top = 20.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = cs.tertiaryContainer) {
-                Column(Modifier.padding(18.dp)) {
+            Surface(Modifier.padding(top = Ui.block).fillMaxWidth(), shape = RoundedCornerShape(Ui.cardRadius), color = cs.tertiaryContainer) {
+                Column(Modifier.padding(Ui.cardPad)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Accessibility, null, tint = cs.onTertiaryContainer)
                         Spacer(Modifier.width(10.dp))
@@ -91,8 +93,8 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
             }
         } else if (dev.bulu.detour.service.DetourService.running == null && now > 0 && !Still.on) {
             // Switched on in the settings, but Android is not running it (usually after a crash).
-            Surface(Modifier.padding(top = 20.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = cs.tertiaryContainer) {
-                Column(Modifier.padding(18.dp)) {
+            Surface(Modifier.padding(top = Ui.block).fillMaxWidth(), shape = RoundedCornerShape(Ui.cardRadius), color = cs.tertiaryContainer) {
+                Column(Modifier.padding(Ui.cardPad)) {
                     Text("Detour is switched on but not running", style = MaterialTheme.typography.titleMedium, color = cs.onTertiaryContainer)
                     Spacer(Modifier.height(6.dp))
                     Text("Android stopped the service. Open Accessibility, turn Detour off and on again. " +
@@ -112,18 +114,19 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
         }
 
         // Hero number: turning back is the win.
-        Surface(Modifier.padding(top = 20.dp).fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = cs.primaryContainer) {
-            Column(Modifier.padding(22.dp)) {
+        Surface(Modifier.padding(top = Ui.block).fillMaxWidth(), shape = RoundedCornerShape(Ui.cardRadius), color = cs.primaryContainer) {
+            Column(Modifier.padding(Ui.cardPad + 4.dp)) {
                 Text("Turned back today", style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer)
                 Text("${today.turnedBack}", style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 72.sp),
                     color = cs.onPrimaryContainer)
                 Text(cheer(today), style = MaterialTheme.typography.bodyMedium, color = cs.onPrimaryContainer)
             }
         }
-        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MiniStat("Opened", today.opens, Modifier.weight(1f))
-            MiniStat("Blocked", today.blocked, Modifier.weight(1f), "Shorts / Reels")
-            MiniStat("Hidden", today.hidden, Modifier.weight(1f), "feed rows")
+        // Equal tiles: same height (intrinsic), same width, every tile has a value, a label and a hint line.
+        Row(Modifier.padding(top = Ui.gap).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Ui.gap)) {
+            MiniStat("Opened", today.opens, Modifier.weight(1f).fillMaxHeight(), "after typing")
+            MiniStat("Blocked", today.blocked, Modifier.weight(1f).fillMaxHeight(), "short videos")
+            MiniStat("Hidden", today.hidden, Modifier.weight(1f).fillMaxHeight(), "feed areas")
         }
 
         // Unlocked right now
@@ -157,8 +160,8 @@ fun TodayScreen(serviceOn: Boolean, now: Long, openTab: (Int) -> Unit, openSetup
         }
 
         if (cfg.guarded.isEmpty()) {
-            Surface(Modifier.padding(top = 20.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = cs.surfaceContainer) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(Modifier.padding(top = Ui.block).fillMaxWidth(), shape = RoundedCornerShape(Ui.cardRadius), color = cs.surfaceContainer) {
+                Row(Modifier.padding(Ui.cardPad), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Info, null, tint = cs.primary)
                     Spacer(Modifier.width(12.dp))
                     Text("No app is guarded yet.", Modifier.weight(1f))
@@ -178,13 +181,14 @@ private fun cheer(d: Day) = when {
 }
 
 @Composable
-private fun MiniStat(label: String, value: Int, modifier: Modifier, hint: String? = null) {
+private fun MiniStat(label: String, value: Int, modifier: Modifier, hint: String) {
     val cs = MaterialTheme.colorScheme
-    Surface(modifier, shape = RoundedCornerShape(20.dp), color = cs.surfaceContainer) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text("$value", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
-            Text(label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.labelSmall, color = cs.outline)
+    Surface(modifier, shape = RoundedCornerShape(Ui.cardRadius), color = cs.surfaceContainer) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text("$value", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1)
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = cs.outline, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

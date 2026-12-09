@@ -104,7 +104,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .statusBarsPadding().navigationBarsPadding().imePadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = Ui.screen, vertical = 16.dp),
         ) {
             // App being opened
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,7 +136,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
             Button(
                 onClick = onTurnBack,
                 modifier = Modifier.fillMaxWidth().height(58.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(Ui.controlRadius),
                 colors = ButtonDefaults.buttonColors(containerColor = cs.primary, contentColor = cs.onPrimary),
             ) { Text("Not now — take me back", style = MaterialTheme.typography.titleMedium) }
 
@@ -152,7 +152,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
             }
 
             AnimatedVisibility(reason == Reason.BORED, enter = fadeIn() + expandVertically()) {
-                Surface(Modifier.padding(top = 14.dp).fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = cs.tertiaryContainer) {
+                Surface(Modifier.padding(top = 14.dp).fillMaxWidth(), shape = RoundedCornerShape(Ui.cardRadius), color = cs.tertiaryContainer) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Bored is a signal, not an emergency.", style = MaterialTheme.typography.titleSmall, color = cs.onTertiaryContainer)
                         Spacer(Modifier.height(4.dp))
@@ -164,7 +164,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
 
             AnimatedVisibility(reason != null, enter = fadeIn() + expandVertically()) {
                 Column(Modifier.padding(top = 18.dp)) {
-                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = cs.surfaceContainer) {
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(Ui.cardRadius), color = cs.surfaceContainer) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Type this, word by word", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
@@ -177,7 +177,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
                         onValueChange = { if (Phrase.acceptEdit(typed, it)) typed = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Start typing…") },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(Ui.controlRadius),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Text,
                         ),
@@ -187,7 +187,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
                         OutlinedTextField(
                             value = pin, onValueChange = { v -> pin = v.filter { it.isDigit() }.take(12) },
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp), label = { Text("PIN") },
-                            shape = RoundedCornerShape(16.dp), singleLine = true,
+                            shape = RoundedCornerShape(Ui.controlRadius), singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             isError = pin.length >= 4 && !pinOk,
@@ -206,7 +206,7 @@ fun GateScreen(input: GateInput, onTurnBack: () -> Unit, onOpen: (Reason, Int) -
                         onClick = { reason?.let { onOpen(it, minutes) } },
                         enabled = canOpen,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(Ui.controlRadius),
                     ) {
                         Text(
                             when {

@@ -71,7 +71,7 @@ fun SettingsScreen(now: Long) {
     var progress by remember { mutableFloatStateOf(-1f) }
     var showLog by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Ui.screen)) {
         Spacer(Modifier.height(18.dp))
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
 
@@ -261,7 +261,7 @@ private fun TextDialog(title: String, hint: String, initial: String, onClose: ()
         text = {
             Column {
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(v, { v = it }, Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(14.dp), minLines = 2)
+                OutlinedTextField(v, { v = it }, Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(Ui.controlRadius), minLines = 2)
             }
         },
         confirmButton = { TextButton(onClick = { onSave(v); onClose() }) { Text("Save") } },
@@ -284,7 +284,7 @@ private fun PinDialog(hasPin: Boolean, onClose: () -> Unit) {
                 listOf("New PIN" to a, "Repeat PIN" to b).forEachIndexed { i, (label, value) ->
                     OutlinedTextField(
                         value, { v -> val d = v.filter { it.isDigit() }.take(12); if (i == 0) a = d else b = d },
-                        Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                        Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(Ui.controlRadius),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     )

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.bulu.detour.data.ThemeMode
 
@@ -64,6 +65,16 @@ private val type = Typography(
     titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
     labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
 )
+
+/** One set of sizes for every screen: same gaps, same corners, same paddings. */
+object Ui {
+    val screen = 20.dp        // left/right screen margin
+    val gap = 12.dp           // between cards in a group
+    val block = 20.dp         // between blocks / above a section
+    val cardRadius = 24.dp    // every card
+    val controlRadius = 16.dp // buttons, fields
+    val cardPad = 18.dp       // inside a card
+}
 
 val Mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
 

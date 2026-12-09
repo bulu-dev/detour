@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,13 +54,13 @@ val LocalCanEdit = compositionLocalOf { true }
 
 @Composable
 fun Section(title: String, modifier: Modifier = Modifier, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = 22.dp)) {
+    Column(modifier.fillMaxWidth().padding(top = Ui.block + 4.dp)) {
         Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
             color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
         Spacer(Modifier.height(8.dp))
-        Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(shape = RoundedCornerShape(Ui.cardRadius), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), content = content)
         }
     }
@@ -105,16 +107,18 @@ fun ActionRow(title: String, summary: String? = null, icon: ImageVector? = null,
         Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
-            Spacer(Modifier.width(14.dp))
-        }
+        // Same layout as SwitchRow: text starts at the card edge, the control (here the icon) sits on the right.
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(52.dp, 32.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                Icon(icon ?: Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
         }
     }
 }
@@ -136,7 +140,7 @@ fun StrictUnlockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                 Text("Strict mode is on. Type the sentence to change settings for 5 minutes.", style = MaterialTheme.typography.bodyMedium)
                 Text(UNLOCK_SETTINGS_PHRASE, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 OutlinedTextField(typed, { if (Phrase.acceptEdit(typed, it)) typed = it }, Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp))
+                    shape = RoundedCornerShape(Ui.controlRadius))
             }
         },
         confirmButton = { TextButton(onClick = onUnlocked, enabled = ok) { Text(if (left > 0) "Wait ${left}s" else "Unlock") } },

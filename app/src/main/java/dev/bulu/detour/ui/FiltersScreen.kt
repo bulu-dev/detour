@@ -51,7 +51,7 @@ fun FiltersScreen() {
     var viewing by remember { mutableStateOf<File?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Ui.screen)) {
         Spacer(Modifier.height(18.dp))
         Text("Focus filters", style = MaterialTheme.typography.headlineSmall)
         Text("Keep messages and search, lose the endless video. Works even while an app is unlocked.",
@@ -140,7 +140,7 @@ private fun TuningDialog(pkg: String, onClose: () -> Unit) {
                     var v by drafts.getValue(d.key)
                     OutlinedTextField(
                         v, { v = it }, Modifier.fillMaxWidth(), enabled = canEdit,
-                        label = { Text(d.label) }, supportingText = { Text(d.help) }, shape = RoundedCornerShape(14.dp),
+                        label = { Text(d.label) }, supportingText = { Text(d.help) }, shape = RoundedCornerShape(Ui.controlRadius),
                     )
                 }
                 ActionRow("Reset to defaults", null, Icons.Outlined.Restore, enabled = canEdit) {

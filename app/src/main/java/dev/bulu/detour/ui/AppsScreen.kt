@@ -76,7 +76,7 @@ fun AppsScreen() {
     var query by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { loadApps(ctx) } }
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = Ui.screen)) {
         item {
             Spacer(Modifier.height(18.dp))
             Text("Guarded apps", style = MaterialTheme.typography.headlineSmall)
@@ -85,7 +85,7 @@ fun AppsScreen() {
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp),
                 placeholder = { Text("Search apps") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                singleLine = true, shape = RoundedCornerShape(16.dp),
+                singleLine = true, shape = RoundedCornerShape(Ui.controlRadius),
             )
         }
         val list = apps
@@ -101,7 +101,7 @@ fun AppsScreen() {
                 val on = a.pkg in cfg.guarded
                 val enabled = canEdit || !on
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Ui.controlRadius))
                         .clickable(enabled = enabled) { toggle(a.pkg, !on) }.padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
