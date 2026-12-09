@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_summary">Puts a pause in front of distracting apps and hides Shorts and Reels.</string>
+    <string name="service_description">Detour notices when a guarded app opens and shows its pause screen first. In YouTube and Instagram it reads which screen is shown (view names and labels) to cover Shorts, Reels and the Explore grid. Everything stays on your phone. Nothing is sent anywhere.</string>
+</resources>

@@ -1,0 +1,29 @@
+# Detour – Stand / Übergabe
+
+Auftrag (2026-12-09): Android-App (vorerst nur Eigengebrauch, später evtl. Play Store), die Social-Media-Apps nicht sperrt,
+sondern eine Hürde einbaut: Text abtippen (+ optional PIN), Motivationssätze. Dazu Bereiche in Apps ausblenden:
+YouTube Shorts (Feed-Reihen, Tab, Player), Instagram Reels (Tab, Viewer), Explore-Raster bei der Suche. Alles in der App
+ein-/ausschaltbar. Design muss cool aussehen. Kein Handy angeschlossen -> Erkennung geraten, mit Inspektor nachschärfbar.
+Repo bulu-dev/detour, Release mit APK.
+
+## Technik
+- Kotlin + Compose, AGP 9.5.3, Gradle 9.9.3, compileSdk 37.2, minSdk 26, targetSdk 36, package dev.bulu.detour
+- JDK 17: C:/Users/User/Tools/jdk/jdk-17.0.21.0.2+1
+- Keystore ~/.android-keys/detour.keystore + detour.properties (verschlüsselt in signing-keys/detour, Passwort ~/.android-keys/signing-keys-detour.passwort.txt)
+- Tests: ./gradlew :app:testDebugUnitTest (15 Tests: Engine, Phrase, Unlocks, Config)
+- Design-Screenshots: ./gradlew :app:testDebugUnitTest -Pshots=true --tests '*ShotsTest*' -> shots/ (Robolectric NATIVE, Still.on stoppt Endlos-Animationen)
+- Release: ./release.sh (Version in app/build.gradle.kts, Notizen docs/release-notes-<v>.md)
+
+## Aufbau
+- core/Model.kt: Regeln (Rules) + editierbare Erkennungs-Signale (Signals), core/Engine.kt: reine Logik
+- core/Gate.kt: Satz-Prüfung, Paste-Sperre, Unlocks (Ablauf, Neu-Sperre nach 45 s weg), Escalation
+- service/DetourService.kt: AccessibilityService, Gate-Start, Block (Back -> Home-Tab -> Launcher), Covers.kt (Overlays, Wisch-Weitergabe), Inspector.kt
+- ui/: GateActivity/GateScreen, MainActivity (Today/Apps/Filters/Settings), Theme (Mint/Koralle, weiches Dunkel)
+
+## Erledigt
+- [x] App komplett, Tests grün, Release-APK signiert (1,4 MB)
+- [x] Design-Review per Screenshots (Akzentfläche dunkel auf Pflaume, Slider ohne Ticks)
+
+## Offen / nächste Schritte
+- Erkennung am echten Handy prüfen: Inspektor-Captures von YouTube-Home (Shorts-Reihe), Shorts-Player, IG-Reels, IG-Explore, IG-Suche mit Text, IG-Chat
+- Danach Signals-Defaults anpassen
